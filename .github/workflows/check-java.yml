@@ -1,0 +1,25 @@
+name: Cek Kompilasi Java
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Kompilasi file Java (kompatibel Android)
+        run: |
+          mkdir -p build/classes
+          javac --release 8 -Xlint:all -d build/classes src/*.java
+          ls -la build/classes
