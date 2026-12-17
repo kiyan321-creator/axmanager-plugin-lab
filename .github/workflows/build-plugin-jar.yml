@@ -1,0 +1,43 @@
+name: Build Plugin JAR (DEX)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-dex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Kompilasi Java ke class
+        run: |
+          mkdir -p build/classes build/dex build/dist
+          javac --release 8 -Xlint:all -d build/classes src/*.java
+
+      - name: Konversi ke classes.dex dengan d8 (min-api 30)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "Menggunakan build-tools: $BT"
+          "$BT/d8" --release --min-api 30 --output build/dex build/classes/*.class
+          ls -la build/dex/classes.dex
+
+      - name: Kemas menjadi drone-release.jar
+        run: |
+          cd build/dex
+          zip -9 ../dist/drone-release.jar classes.dex
+          unzip -l ../dist/drone-release.jar
+
+      - name: Unggah hasil build
+        uses: actions/upload-artifact@v4
+        with:
+          name: drone-release-jar
+          path: build/dist/drone-release.jar
